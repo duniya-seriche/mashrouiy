@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مشروعي</title>
+<meta name="claude:search" content="نموذج أولي لمنصة دراسة جدوى المشاريع الصغيرة. يدخل المستخدم التكاليف والمبيعات المتوقعة فيرى الربح ونقطة التعادل وفترة الاسترداد والمخاطر. Feasibility study calculator.">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f4fa;--card:#fff;--ink:#1c2147;--mute:#5d6285;--line:#d6d8ea;--main:#3b44b0;--bad:#b3261e;--ok:#1d7a3a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#11132a;--card:#1b1e3d;--ink:#e9eaf8;--mute:#a4a8cc;--line:#333763;--main:#98a0ff;--bad:#ff8a80;--ok:#7fd99a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#11132a;--card:#1b1e3d;--ink:#e9eaf8;--mute:#a4a8cc;--line:#333763;--main:#98a0ff;--bad:#ff8a80;--ok:#7fd99a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tajawal,Tahoma,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}h1{margin:0;font-size:30px;color:var(--main)}h2{font-size:18px;margin:22px 0 8px}p{margin:4px 0;color:var(--mute)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}label{display:block;font-size:14px}
+input{width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.grid b{display:block;font-size:20px}#verdict{font-weight:700;border-right:6px solid}svg{width:100%;display:block}
+nav{display:flex;gap:6px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0;z-index:2}
+button,textarea{font:inherit;border-radius:8px;border:1px solid var(--line);padding:9px;background:var(--card);color:var(--ink)}
+nav button{flex:1}button[aria-pressed=true]{background:var(--main);color:var(--bg)}textarea{width:100%}#ans{white-space:pre-wrap;margin-top:8px;color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<h1>مشروعي</h1>
+<div class="box"><strong>إعداد: دنيا سرايش</strong><br>الفوج: 05<br>التخصص: علوم التسيير</div>
+<p>دراسة جدوى أولية لمشروعك. الأرقام المعبأة مثال، بدّلها بأرقامك (بالدينار الجزائري).</p>
+<nav><button data-t="0">المشروع</button><button data-t="1">النتائج</button><button data-t="2">المساعد الذكي</button></nav>
+<section><h2>بيانات المشروع</h2>
+<form class="grid box" id="f"></form>
+</section><section hidden><h2>النتيجة</h2>
+<div class="box" id="verdict" role="status"></div>
+<h2>المؤشرات</h2>
+<div class="grid" id="stats"></div>
+<h2>الرصيد المتراكم خلال 24 شهرًا</h2>
+<div class="box" id="chart"></div>
+<h2>المخاطر والنصائح</h2>
+<div class="box" id="risks"></div>
+<p>النتائج تقديرية ولا تشمل الضرائب أو الإهلاك. تقييم النتائج بقواعد حسابية، والمساعد الذكي للتحليل والنصائح.</p>
+</section><section hidden><h2>المساعد الذكي</h2>
+<p>صف مشروعك ثم اطرح سؤالك. يُرسل النص مع أرقامك إلى Claude.</p>
+<label>فكرة المشروع أو سؤالك<textarea id="q" rows="4" placeholder="مثال: محل لبيع العصائر قرب الجامعة، ما هي المخاطر؟"></textarea></label>
+<p><button id="ask">حلّل مشروعي</button></p><div id="ans" class="box" role="status">سيظهر التحليل هنا.</div></section>
+</main>
+<script>
+const F=[['cap','رأس المال الأولي',500000],['fix','التكاليف الثابتة شهريًا',60000],['price','سعر بيع الوحدة',500],['cost','تكلفة الوحدة',250],['units','المبيعات في الشهر الأول',350],['g','نمو المبيعات شهريًا (%)',3]];
+const $=id=>document.getElementById(id),n=x=>Math.round(x).toLocaleString('fr-FR');
+let saved={};try{saved=JSON.parse(localStorage.getItem('mashrouiy'))||{}}catch(e){}
+$('f').innerHTML=F.map(([k,t,d])=>`<label>${t}<input type="number" min="0" id="${k}"></label>`).join('');
+F.forEach(([k,,d])=>$(k).value=saved[k]??d);
+function draw(){
+const v={};F.forEach(([k])=>v[k]=Math.max(0,+$(k).value||0));
+try{localStorage.setItem('mashrouiy',JSON.stringify(v))}catch(e){}
+const margin=v.price-v.cost,profit=margin*v.units-v.fix,be=margin>0?Math.ceil(v.fix/margin):null;
+let bal=-v.cap,pay=null;const b=[];
+for(let m=1;m<=120;m++){bal+=margin*v.units*Math.pow(1+v.g/100,m-1)-v.fix;if(m<=24)b.push(bal);if(pay===null&&bal>=0)pay=m}
+const safe=be!==null&&v.units?(v.units-be)/v.units*100:null;
+const good=pay!==null&&pay<=24&&profit>0,mid=pay!==null&&pay<=36;
+$('verdict').style.color=good?'var(--ok)':mid?'var(--ink)':'var(--bad)';
+$('verdict').textContent=good?'المشروع واعد حسب هذه التقديرات':mid?'المشروع ممكن لكنه يحتاج إلى تحسين':'المشروع غير مجدٍ بهذه الأرقام';
+$('stats').innerHTML=[['ربح الشهر الأول',n(profit)+' دج'],['نقطة التعادل',be===null?'لا توجد':n(be)+' وحدة'],['فترة الاسترداد',pay?pay+' شهرًا':'أكثر من 10 سنوات'],['هامش الأمان',safe===null?'غير محدد':safe.toFixed(0)+'%']].map(([t,x])=>`<div class="box">${t}<b>${x}</b></div>`).join('');
+const max=Math.max(1,...b.map(Math.abs));
+$('chart').innerHTML=`<svg viewBox="0 0 240 100" direction="ltr" role="img" aria-label="الرصيد المتراكم"><line x1="0" x2="240" y1="50" y2="50" stroke="var(--line)"/>${b.map((x,i)=>{const h=Math.abs(x)/max*48;return `<rect x="${i*10+1}" width="8" y="${x<0?50:50-h}" height="${h}" fill="var(--${x<0?'bad':'ok'})"/>`}).join('')}</svg>`;
+const r=[];
+if(margin<=0)r.push('سعر البيع لا يغطي تكلفة الوحدة. ارفع السعر أو خفّض التكلفة.');
+else{if(margin/v.price<.3)r.push('هامش الربح للوحدة ضعيف. تفاوض مع الموردين.');if(safe!==null&&safe<20)r.push('المبيعات قريبة من نقطة التعادل أو دونها. خطّط للتسويق وخفّض التكاليف الثابتة.')}
+if(v.g>10)r.push('نمو المبيعات المفترض مرتفع. جرّب رقمًا أكثر تحفظًا.');
+$('risks').textContent=r.join(' ')||'لا توجد مخاطر واضحة. تحقق من الأرقام بدراسة السوق.';
+}
+$('f').oninput=draw;$('f').onsubmit=e=>e.preventDefault();draw();
+
+const tabs=[...document.querySelectorAll('nav button')],secs=[...document.querySelectorAll('section')];
+function go(i){secs.forEach((s,k)=>s.hidden=k!==i);tabs.forEach((t,k)=>t.setAttribute('aria-pressed',k===i))}
+tabs.forEach((t,i)=>t.onclick=()=>go(i));go(0);
+$('ask').onclick=async()=>{
+const q=$('q').value.trim(),out=$('ans'),btn=$('ask');
+if(!q){out.textContent='اكتب وصف المشروع أو سؤالك أولًا.';return}
+btn.disabled=true;out.textContent='جارٍ التحليل...';
+try{
+const sample=window.claude?await window.claude.use('sample'):null;
+if(!sample){out.textContent='المساعد الذكي غير متاح في هذا العرض.';return}
+const data=F.map(([k,t])=>t+': '+$(k).value).join('\n');
+await sample('أنت مستشار دراسة جدوى في الجزائر. أجب بالعربية باختصار: تقييم، مخاطر، ونصائح. لا تخترع إحصائيات.\nالأرقام (دج):\n'+data+'\nالسؤال: '+q,{cache:false,onText:({text})=>out.textContent=text});
+}catch(e){out.textContent='تعذر الحصول على التحليل. حاول مرة أخرى لاحقًا.'}
+finally{btn.disabled=false}
+};
+</script>
+</body>
+</html>
